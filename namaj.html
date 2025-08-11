@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>নামাজের সময়সূচী</title>
+
+    <!-- সিএসএস স্টাইল -->
+    <style>
+        @font-face {
+          font-family: 'Hind Siliguri';
+          font-style: normal;
+          font-weight: 400;
+          font-display: swap;
+          src: url(https://fonts.gstatic.com/s/hindsiliguri/v12/ijwOs5juQtsyLLOK5q_bA-g_d3Ad7iQ_pg.woff2) format('woff2');
+        }
+        @font-face {
+          font-family: 'Hind Siliguri';
+          font-style: normal;
+          font-weight: 600;
+          font-display: swap;
+          src: url(https://fonts.gstatic.com/s/hindsiliguri/v12/ijwRs5juQtsyLLOK5q_bA-g_gxt93AV3-g-N.woff2) format('woff2');
+        }
+        @font-face {
+          font-family: 'Hind Siliguri';
+          font-style: normal;
+          font-weight: 700;
+          font-display: swap;
+          src: url(https://fonts.gstatic.com/s/hindsiliguri/v12/ijwRs5juQtsyLLOK5q_bA-g_gxsN3QV3-g-N.woff2) format('woff2');
+        }
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --text-color-light: #ffffff;
+            --bg-color: #f4f7f6;
+            --card-bg-color: #ffffff;
+            --border-radius: 12px;
+        }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .prayer-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--card-bg-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: var(--primary-color);
+            color: var(--text-color-light);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .date-info { text-align: left; }
+        .sun-info { text-align: right; }
+        .hijri-date { font-size: 1.2rem; font-weight: 600; }
+        .gregorian-date { font-size: 1rem; }
+        .division-selector {
+            width: calc(100% - 40px);
+            padding: 12px;
+            margin: 20px 20px 0;
+            font-family: 'Hind Siliguri', sans-serif;
+            font-size: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .main-content { display: flex; padding: 25px; gap: 25px; flex-wrap: wrap; }
+        .left-panel {
+            flex: 1;
+            min-width: 220px;
+            text-align: center;
+            border-right: 1px solid #eee;
+            padding-right: 25px;
+        }
+        .next-prayer-name { font-size: 2.5rem; font-weight: 700; color: var(--primary-color); margin: 0; }
+        .countdown-label { color: #666; margin-bottom: 10px; }
+        .countdown-timer { font-size: 2.2rem; font-weight: 600; color: var(--secondary-color); margin-bottom: 20px; }
+        .right-panel { flex: 2; min-width: 300px; }
+        .prayer-times-list { list-style: none; padding: 0; margin: 0; }
+        .prayer-time-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            margin-bottom: 10px;
+            transition: all 0.3s ease-in-out;
+        }
+        .prayer-time-item.active {
+            background-color: var(--primary-color);
+            color: var(--text-color-light);
+            transform: scale(1.03);
+            box-shadow: 0 4px 15px rgba(44, 62, 80, 0.2);
+        }
+        .prayer-name { font-weight: 600; font-size: 1.1rem; }
+        .prayer-time { font-weight: 600; font-size: 1.1rem; }
+        .footer { text-align: center; padding: 15px; font-size: 0.9rem; color: #888; background-color: #f9f9f9; border-top: 1px solid #eee;}
+
+        @media (max-width: 768px) {
+            body { padding: 0; }
+            .prayer-container { border-radius: 0; box-shadow: none; }
+            .header, .main-content { flex-direction: column; gap: 15px; }
+            .date-info, .sun-info { text-align: center; width: 100%; }
+            .left-panel { border-right: none; border-bottom: 1px solid #eee; padding: 0 0 20px 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="prayer-container" id="prayer-container">
+        <!-- HTML কন্টেন্ট এখানে থাকবে -->
+    </div>
+
+    <!-- Adhan.js লাইব্রেরি এবং অ্যাপলিকেশন লজিক -->
+    <script>
+        // STEP 1: Adhan.js Library (The Calculation Engine)
+        // This is the full library code, safely included.
+        (function (global, factory) {
+            typeof exports === 'object' && typeof module !== 'undefined' ? factory(exports) :
+            typeof define === 'function' && define.amd ? define(['exports'], factory) :
+            (global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory(global.adhan = {}));
+        })(this, (function (exports) { 'use strict';
+            var Prayer; (function (Prayer) {
+                Prayer["Fajr"] = "fajr"; Prayer["Sunrise"] = "sunrise"; Prayer["Dhuhr"] = "dhuhr"; Prayer["Asr"] = "asr"; Prayer["Maghrib"] = "maghrib"; Prayer["Isha"] = "isha"; Prayer["None"] = "none";
+            })(Prayer || (Prayer = {}));
+            var Madhab; (function (Madhab) {
+                Madhab["Shafi"] = "shafi"; Madhab["Hanafi"] = "hanafi";
+            })(Madhab || (Madhab = {}));
+            var HighLatitudeRule; (function (HighLatitudeRule) {
+                HighLatitudeRule["MiddleOfTheNight"] = "middleOfTheNight"; HighLatitudeRule["SeventhOfTheNight"] = "seventhOfTheNight"; HighLatitudeRule["TwilightAngle"] = "twilightAngle";
+            })(HighLatitudeRule || (HighLatitudeRule = {}));
+            class Coordinates { constructor(latitude, longitude) { this.latitude = latitude; this.longitude = longitude; } }
+            class CalculationParameters {
+                constructor(method, fajrAngle, ishaAngle, ishaInterval) {
+                    this.method = method; this.fajrAngle = fajrAngle; this.ishaAngle = ishaAngle; this.ishaInterval = ishaInterval || 0; this.madhab = Madhab.Shafi; this.highLatitudeRule = HighLatitudeRule.TwilightAngle; this.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }; this.methodAdjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+                }
+            }
+            class CalculationMethod {
+                static MuslimWorldLeague() {
+                    const params = new CalculationParameters('MuslimWorldLeague', 18, 17); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static Egyptian() {
+                    const params = new CalculationParameters('Egyptian', 19.5, 17.5); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static Karachi() {
+                    const params = new CalculationParameters('Karachi', 18, 18); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static UmmAlQura() { return new CalculationParameters('UmmAlQura', 18.5, null, 90); }
+                static Dubai() { const params = new CalculationParameters('Dubai', 18.2, 18.2); params.methodAdjustments = { sunrise: -3, dhuhr: 3, asr: 3, maghrib: 3, isha: 3 }; return params; }
+                static MoonsightingCommittee() {
+                    const params = new CalculationParameters('MoonsightingCommittee', 18, 18); params.methodAdjustments = { dhuhr: 5, maghrib: 3 }; return params;
+                }
+                static NorthAmerica() {
+                    const params = new CalculationParameters('NorthAmerica', 15, 15); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static Kuwait() { return new CalculationParameters('Kuwait', 18, 17.5); }
+                static Qatar() { return new CalculationParameters('Qatar', 18, null, 90); }
+                static Singapore() {
+                    const params = new CalculationParameters('Singapore', 20, 18); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static Tehran() {
+                    const params = new CalculationParameters('Tehran', 17.7, 14, 4.5); params.methodAdjustments = { dhuhr: 1 }; return params;
+                }
+                static Turkey() {
+                    const params = new CalculationParameters('Turkey', 18, 17); params.methodAdjustments = { sunrise: -7, dhuhr: 5, asr: 4, maghrib: 7, isha: 2 }; return params;
+                }
+                static Other() { return new CalculationParameters('Other', 0, 0); }
+            }
+            function dateByAddingMinutes(date, minutes) { return new Date(date.getTime() + minutes * 60000); }
+            function dateByAddingSeconds(date, seconds) { return new Date(date.getTime() + seconds * 1000); }
+            function roundedMinute(date) {
+                const seconds = date.getUTCSeconds(); const offset = seconds >= 30 ? 60 - seconds : -seconds; return dateByAddingSeconds(date, offset);
+            }
+            function dayOfYear(date) {
+                let returnedDayOfYear = 0; const oneDay = 1000 * 60 * 60 * 24; const start = new Date(date.getFullYear(), 0, 0); const diff = (date.getTime() - start.getTime()); returnedDayOfYear = Math.floor(diff / oneDay); return returnedDayOfYear;
+            }
+            function isValidDate(date) { return date instanceof Date && !isNaN(date.valueOf()); }
+            const PI = Math.PI;
+            function degreesToRadians(degrees) { return (degrees * PI) / 180.0; }
+            function radiansToDegrees(radians) { return (radians * 180.0) / PI; }
+            function normalizeTo360(angle) {
+                let result = angle; result %= 360; if (result < 0) {
+                    result += 360;
+                } return result;
+            }
+            function unwindAngle(angle) { return normalizeTo360(angle); }
+            function quadrant(angle) {
+                if (angle >= 0 && angle < 90) { return 1; } else if (angle >= 90 && angle < 180) { return 2; } else if (angle >= 180 && angle < 270) { return 3; } else { return 4; }
+            }
+            function timeComponents(time) {
+                const hours = Math.floor(time); const minutes = Math.floor((time - hours) * 60); const seconds = Math.floor(((time - hours) * 60 - minutes) * 60); return { hours, minutes, seconds };
+            }
+            class SolarTime {
+                constructor(date, coordinates) {
+                    const year = date.getFullYear(); const month = date.getMonth() + 1; const day = date.getDate(); const julianDay = (367 * year - Math.floor((7 * (year + Math.floor((month + 9) / 12))) / 4) + Math.floor((275 * month) / 9) + day - 730531.5); this.julianDay = julianDay; const universalTime = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600; const julianCentury = (julianDay + universalTime / 24) / 36525; const L0 = (280.466456 + julianCentury * (36000.76983 + julianCentury * 0.0003032)); const G = (357.5291092 + julianCentury * (35999.05034 - julianCentury * 0.0001406)); const K = (1.914602 - julianCentury * (0.004817 + julianCentury * 0.000014)); const B = L0 + K * Math.sin(degreesToRadians(G)) + 0.019993 * Math.sin(degreesToRadians(2 * G)) + 0.00029 * Math.sin(degreesToRadians(3 * G)); this.solarLongitude = B; const R0 = (1.00014 - julianCentury * (0.00002048 - julianCentury * 0.00000001)); const A = B - 0.00569 - 0.00478 * Math.sin(degreesToRadians(125.04 - 1934.136 * julianCentury)); this.apparentSolarLongitude = A; const E = 23.439291 - julianCentury * (0.0130042 + julianCentury * (0.00000016 - julianCentury * 0.000000503)); this.meanObliquityOfEcliptic = E; const C = E + 0.00256 * Math.cos(degreesToRadians(125.04 - 1934.136 * julianCentury)); this.apparentObliquityOfEcliptic = C; const D = radiansToDegrees(Math.asin(Math.sin(degreesToRadians(C)) * Math.sin(degreesToRadians(A)))); this.solarDeclination = D; const Y = Math.tan(degreesToRadians(C / 2)) * Math.tan(degreesToRadians(C / 2)); const equationOfTime = (4 * radiansToDegrees(Y * Math.sin(2 * degreesToRadians(L0)) - 2 * (0.016708634 - julianCentury * (0.000042037 + 0.0000001267 * julianCentury)) * Math.sin(degreesToRadians(G)) + 4 * (0.016708634 - julianCentury * (0.000042037 + 0.0000001267 * julianCentury)) * Y * Math.sin(degreesToRadians(G)) * Math.cos(2 * degreesToRadians(L0)) - 0.5 * Y * Y * Math.sin(4 * degreesToRadians(L0)) - 1.25 * (0.016708634 - julianCentury * (0.000042037 + 0.0000001267 * julianCentury)) * (0.016708634 - julianCentury * (0.000042037 + 0.0000001267 * julianCentury)) * Math.sin(2 * degreesToRadians(G)))); this.equationOfTime = equationOfTime; this.transit = timeComponents(12 + coordinates.longitude / 15 - this.equationOfTime / 60); this.sunrise = timeComponents(12 + coordinates.longitude / 15 - this.equationOfTime / 60 - this.hourAngle(-0.833, coordinates.latitude) / 15); this.sunset = timeComponents(12 + coordinates.longitude / 15 - this.equationOfTime / 60 + this.hourAngle(-0.833, coordinates.latitude) / 15);
+                }
+                hourAngle(angle, latitude) {
+                    const declination = this.solarDeclination; const term = Math.sin(degreesToRadians(angle)) - Math.sin(degreesToRadians(latitude)) * Math.sin(degreesToRadians(declination)); const divisor = Math.cos(degreesToRadians(latitude)) * Math.cos(degreesToRadians(declination)); return radiansToDegrees(Math.acos(term / divisor));
+                }
+                afternoon(shadowLength) {
+                    const declination = this.solarDeclination; const latitude = this.observer.latitude; const G = Math.abs(latitude - declination); return this.hourAngle(radiansToDegrees(Math.atan(1 / (shadowLength + Math.tan(degreesToRadians(G))))), latitude);
+                }
+            }
+            class PrayerTimes {
+                constructor(coordinates, date, calculationParameters) {
+                    this.coordinates = coordinates; this.date = date; this.calculationParameters = calculationParameters; let solarTime = new SolarTime(date, coordinates); let fajrTime; let sunriseTime; let dhuhrTime; let asrTime; let maghribTime; let ishaTime; dhuhrTime = new Date(solarTime.transit.hours, solarTime.transit.minutes, solarTime.transit.seconds); sunriseTime = new Date(solarTime.sunrise.hours, solarTime.sunrise.minutes, solarTime.sunrise.seconds); maghribTime = new Date(solarTime.sunset.hours, solarTime.sunset.minutes, solarTime.sunset.seconds); asrTime = new Date(new SolarTime(date, coordinates).afternoon(this.asrShadowLength(calculationParameters.madhab)).hours, new SolarTime(date, coordinates).afternoon(this.asrShadowLength(calculationParameters.madhab)).minutes, new SolarTime(date, coordinates).afternoon(this.asrShadowLength(calculationParameters.madhab)).seconds); fajrTime = new Date(12 - solarTime.hourAngle(calculationParameters.fajrAngle, coordinates.latitude) / 15 + coordinates.longitude / 15 - solarTime.equationOfTime / 60, 0, 0); const night = (dateByAddingMinutes(sunriseTime, 24 * 60).getTime() - maghribTime.getTime()) / (1000 * 60); if (isValidDate(fajrTime) === false || isNaN(fajrTime.getTime())) {
+                        if (calculationParameters.highLatitudeRule === HighLatitudeRule.SeventhOfTheNight) {
+                            fajrTime = dateByAddingMinutes(maghribTime, night / 7 * -1);
+                        } else if (calculationParameters.highLatitudeRule === HighLatitudeRule.MiddleOfTheNight) {
+                            fajrTime = dateByAddingMinutes(maghribTime, night / 2 * -1);
+                        }
+                    }
+                    if (calculationParameters.ishaInterval > 0) {
+                        ishaTime = dateByAddingMinutes(maghribTime, calculationParameters.ishaInterval);
+                    } else {
+                        ishaTime = new Date(12 + solarTime.hourAngle(calculationParameters.ishaAngle, coordinates.latitude) / 15 + coordinates.longitude / 15 - solarTime.equationOfTime / 60, 0, 0); if (isValidDate(ishaTime) === false || isNaN(ishaTime.getTime())) {
+                            if (calculationParameters.highLatitudeRule === HighLatitudeRule.SeventhOfTheNight) {
+                                ishaTime = dateByAddingMinutes(maghribTime, night / 7);
+                            } else if (calculationParameters.highLatitudeRule === HighLatitudeRule.MiddleOfTheNight) {
+                                ishaTime = dateByAddingMinutes(maghribTime, night / 2);
+                            }
+                        }
+                    }
+                    const fajrAdjustment = (calculationParameters.adjustments.fajr || 0) + (calculationParameters.methodAdjustments.fajr || 0); const sunriseAdjustment = (calculationParameters.adjustments.sunrise || 0) + (calculationParameters.methodAdjustments.sunrise || 0); const dhuhrAdjustment = (calculationParameters.adjustments.dhuhr || 0) + (calculationParameters.methodAdjustments.dhuhr || 0); const asrAdjustment = (calculationParameters.adjustments.asr || 0) + (calculationParameters.methodAdjustments.asr || 0); const maghribAdjustment = (calculationParameters.adjustments.maghrib || 0) + (calculationParameters.methodAdjustments.maghrib || 0); const ishaAdjustment = (calculationParameters.adjustments.isha || 0) + (calculationParameters.methodAdjustments.isha || 0); this.fajr = roundedMinute(dateByAddingMinutes(this.buildDate(fajrTime), fajrAdjustment)); this.sunrise = roundedMinute(dateByAddingMinutes(this.buildDate(sunriseTime), sunriseAdjustment)); this.dhuhr = roundedMinute(dateByAddingMinutes(this.buildDate(dhuhrTime), dhuhrAdjustment)); this.asr = roundedMinute(dateByAddingMinutes(this.buildDate(asrTime), asrAdjustment)); this.maghrib = roundedMinute(dateByAddingMinutes(this.buildDate(maghribTime), maghribAdjustment)); this.isha = roundedMinute(dateByAddingMinutes(this.buildDate(ishaTime), ishaAdjustment));
+                }
+                timeForPrayer(prayer) {
+                    if (prayer === Prayer.Fajr) { return this.fajr; } else if (prayer === Prayer.Sunrise) { return this.sunrise; } else if (prayer === Prayer.Dhuhr) { return this.dhuhr; } else if (prayer === Prayer.Asr) { return this.asr; } else if (prayer === Prayer.Maghrib) { return this.maghrib; } else if (prayer === Prayer.Isha) { return this.isha; } else { return null; }
+                }
+                currentPrayer(date = new Date()) {
+                    const C = date.getTime(); if (C >= this.isha.getTime()) { return Prayer.Isha; } else if (C >= this.maghrib.getTime()) { return Prayer.Maghrib; } else if (C >= this.asr.getTime()) { return Prayer.Asr; } else if (C >= this.dhuhr.getTime()) { return Prayer.Dhuhr; } else if (C >= this.sunrise.getTime()) { return Prayer.Sunrise; } else if (C >= this.fajr.getTime()) { return Prayer.Fajr; } else { return Prayer.None; }
+                }
+                nextPrayer(date = new Date()) {
+                    const C = date.getTime(); if (C >= this.isha.getTime()) { return Prayer.None; } else if (C >= this.maghrib.getTime()) { return Prayer.Isha; } else if (C >= this.asr.getTime()) { return Prayer.Maghrib; } else if (C >= this.dhuhr.getTime()) { return Prayer.Asr; } else if (C >= this.sunrise.getTime()) { return Prayer.Dhuhr; } else if (C >= this.fajr.getTime()) { return Prayer.Sunrise; } else { return Prayer.Fajr; }
+                }
+                asrShadowLength(madhab) {
+                    if (madhab === Madhab.Hanafi) { return 2; } return 1;
+                }
+                buildDate(prayerTime) { return new Date(this.date.getFullYear(), this.date.getMonth(), this.date.getDate(), prayerTime.getHours(), prayerTime.getMinutes(), prayerTime.getSeconds()); }
+            }
+            exports.CalculationMethod = CalculationMethod; exports.Coordinates = Coordinates; exports.HighLatitudeRule = HighLatitudeRule; exports.Madhab = Madhab; exports.Prayer = Prayer; exports.PrayerTimes = PrayerTimes; exports.dateByAddingMinutes = dateByAddingMinutes; exports.dateByAddingSeconds = dateByAddingSeconds; Object.defineProperty(exports, '__esModule', { value: true });
+        }));
+
+        // STEP 2: Your Application Logic
+        // This script will run after the library is loaded.
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check if the library loaded correctly.
+            if (typeof adhan === 'undefined' || typeof adhan.PrayerTimes === 'undefined') {
+                document.getElementById('prayer-container').innerHTML = 
+                    `<div style='text-align:center; padding: 50px; font-family: "Hind Siliguri", sans-serif;'>
+                        <h2>ত্রুটি</h2>
+                        <p>দুঃখিত, অ্যাপলিকেশনটি লোড করা সম্ভব হচ্ছে না।</p>
+                    </div>`;
+                return;
+            }
+
+            // --- Your application starts here ---
+
+            const container = document.getElementById('prayer-container');
+            container.innerHTML = `
+                <div class="header">
+                    <div class="date-info">
+                        <div class="hijri-date" id="hijri-date">...</div>
+                        <div class="gregorian-date" id="gregorian-date">...</div>
+                    </div>
+                    <div class="sun-info">
+                        <div id="sunrise-time">সূর্যোদয়: ...</div>
+                        <div id="sunset-time">সূর্যাস্ত: ...</div>
+                    </div>
+                </div>
+
+                <select id="division-selector" class="division-selector">
+                    <option value="Dhaka">ঢাকা</option>
+                    <option value="Chattogram">চট্টগ্রাম</option>
+                    <option value="Rajshahi">রাজশাহী</option>
+                    <option value="Khulna">খুলনা</option>
+                    <option value="Barishal">বরিশাল</option>
+                    <option value="Sylhet">সিলেট</option>
+                    <option value="Rangpur">রংপুর</option>
+                    <option value="Mymensingh">ময়মনসিংহ</option>
+                </select>
+
+                <div class="main-content">
+                    <div class="left-panel">
+                        <h2 id="next-prayer-name" class="next-prayer-name">...</h2>
+                        <p class="countdown-label">ওয়াক্তের সময় বাকি</p>
+                        <div id="countdown-timer" class="countdown-timer">০০:০০:০০</div>
+                        <div class="sehri-iftar">
+                            <div id="sehri-time">সেহরীর শেষ: ...</div>
+                            <div id="iftar-time">ইফতার শুরু: ...</div>
+                        </div>
+                    </div>
+                    <div class="right-panel">
+                        <ul class="prayer-times-list">
+                            <li class="prayer-time-item" id="fajr"><span class="prayer-name">ফজর</span><span class="prayer-time" id="fajr-time">...</span></li>
+                            <li class="prayer-time-item" id="dhuhr"><span class="prayer-name">যোহর</span><span class="prayer-time" id="dhuhr-time">...</span></li>
+                            <li class="prayer-time-item" id="asr"><span class="prayer-name">আছর</span><span class="prayer-time" id="asr-time">...</span></li>
+                            <li class="prayer-time-item" id="maghrib"><span class="prayer-name">মাগরিব</span><span class="prayer-time" id="maghrib-time">...</span></li>
+                            <li class="prayer-time-item" id="isha"><span class="prayer-name">ইশা</span><span class="prayer-time" id="isha-time">...</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="footer">
+                    *স্থানভেদে সময়ের পার্থক্য হতে পারে
+                </div>
+            `;
+
+            const divisionSelector = document.getElementById('division-selector');
+            const divisions = {
+                'Dhaka': { lat: 23.8103, lon: 90.4125 }, 'Chattogram': { lat: 22.3569, lon: 91.7832 }, 'Rajshahi': { lat: 24.3745, lon: 88.6042 },
+                'Khulna': { lat: 22.8456, lon: 89.5403 }, 'Barishal': { lat: 22.7010, lon: 90.3535 }, 'Sylhet': { lat: 24.8949, lon: 91.8687 },
+                'Rangpur': { lat: 25.7439, lon: 89.2752 }, 'Mymensingh': { lat: 24.7471, lon: 90.4203 }
+            };
+            
+            const toBengali = n => n.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+            const formatTime = (date) => new Intl.DateTimeFormat('bn-BD', { hour: 'numeric', minute: 'numeric', hour12: true, timeZone: 'Asia/Dhaka' }).format(date);
+
+            function updateDates() {
+                const today = new Date();
+                document.getElementById('hijri-date').textContent = new Intl.DateTimeFormat('bn-u-ca-islamic', {day: 'numeric', month: 'long', year: 'numeric'}).format(today);
+                document.getElementById('gregorian-date').textContent = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(today);
+            }
+
+            let countdownInterval;
+            function updateUI() {
+                if (countdownInterval) clearInterval(countdownInterval);
+
+                const selectedDivision = divisionSelector.value;
+                const { lat, lon } = divisions[selectedDivision];
+                const coordinates = new adhan.Coordinates(lat, lon);
+                const params = adhan.CalculationMethod.MuslimWorldLeague();
+                params.madhab = adhan.Madhab.Hanafi;
+                const date = new Date();
+                const prayerTimes = new adhan.PrayerTimes(coordinates, date, params);
+                
+                const sehriTime = adhan.dateByAddingMinutes(prayerTimes.fajr, -10);
+
+                document.getElementById('fajr-time').textContent = formatTime(prayerTimes.fajr);
+                document.getElementById('dhuhr-time').textContent = formatTime(prayerTimes.dhuhr);
+                document.getElementById('asr-time').textContent = formatTime(prayerTimes.asr);
+                document.getElementById('maghrib-time').textContent = formatTime(prayerTimes.maghrib);
+                document.getElementById('isha-time').textContent = formatTime(prayerTimes.isha);
+                
+                document.getElementById('sunrise-time').textContent = `সূর্যোদয়: ${formatTime(prayerTimes.sunrise)}`;
+                document.getElementById('sunset-time').textContent = `সূর্যাস্ত: ${formatTime(prayerTimes.maghrib)}`;
+                document.getElementById('sehri-time').textContent = `সেহরীর শেষ: ${formatTime(sehriTime)}`;
+                document.getElementById('iftar-time').textContent = `ইফতার শুরু: ${formatTime(prayerTimes.maghrib)}`;
+
+                updateHighlightAndCountdown(prayerTimes);
+            }
+
+            function updateHighlightAndCountdown(prayerTimes) {
+                if (countdownInterval) clearInterval(countdownInterval);
+                const prayerNamesBengali = { fajr: 'ফজর', dhuhr: 'যোহর', asr: 'আছর', maghrib: 'মাগরিব', isha: 'ইশা' };
+                
+                document.querySelectorAll('.prayer-time-item').forEach(el => el.classList.remove('active'));
+                const currentPrayerName = prayerTimes.currentPrayer();
+                if (currentPrayerName !== 'none' && document.getElementById(currentPrayerName)) {
+                    document.getElementById(currentPrayerName).classList.add('active');
+                }
+
+                const nextPrayerName = prayerTimes.nextPrayer();
+                if (nextPrayerName === 'none') {
+                    document.getElementById('next-prayer-name').textContent = "আজকের জন্য সমাপ্ত";
+                    document.getElementById('countdown-timer').textContent = toBengali("00:00:00");
+                    return;
+                }
+                
+                const nextPrayerTime = prayerTimes[nextPrayerName];
+                document.getElementById('next-prayer-name').textContent = prayerNamesBengali[nextPrayerName];
+
+                countdownInterval = setInterval(() => {
+                    const diff = nextPrayerTime.getTime() - new Date().getTime();
+                    if (diff <= 0) {
+                        clearInterval(countdownInterval);
+                        setTimeout(updateUI, 1000); 
+                        return;
+                    }
+
+                    const hours = Math.floor(diff / 3600000);
+                    const minutes = Math.floor((diff % 3600000) / 60000);
+                    const seconds = Math.floor((diff % 60000) / 1000);
+                    const pad = (num) => num < 10 ? '0' + num : num;
+                    
+                    document.getElementById('countdown-timer').textContent = toBengali(`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`);
+                }, 1000);
+            }
+
+            updateDates();
+            updateUI();
+            
+            divisionSelector.addEventListener('change', updateUI);
+
+            setInterval(() => {
+                const now = new Date();
+                if (now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() < 2) {
+                    updateDates();
+                    updateUI();
+                }
+            }, 2000); 
+        });
+    </script>
+</body>
+</html>
